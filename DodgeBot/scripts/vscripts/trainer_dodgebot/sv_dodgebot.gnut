@@ -480,6 +480,14 @@ void function DodgeBot_Cmd( entity player, array<string> args )
 		DodgeBot_AimCmd( player, args )
 		return
 	}
+	if ( args.len() >= 2 && args[0].tolower() == "armor" )
+	{
+		// The Lab's own armor command only works under its Custom preset;
+		// this sets the armor under any preset (1-4 white-red, 10 random).
+		if ( [ "1", "2", "3", "4", "10" ].contains( args[1] ) )
+			DEV_AimTrainer_SetDummyShield( player, args[1].tointeger() )
+		return
+	}
 	if ( args.len() >= 1 && args[0].tolower() == "ads" )
 	{
 		DodgeBot_AdsCmd( player, args )
@@ -496,7 +504,7 @@ void function DodgeBot_Cmd( entity player, array<string> args )
 			level = a.tointeger()
 		else
 		{
-			SendHudMessage( player, DodgeBot_T( player, "用法: dodgebot 0(关) / 1(休闲) / 2(排位) / 3(职业)\ndodgebot speed unarmed / hipfire / ads / off / <数值>\ndodgebot respawn on / off / <最小米数> <最大米数>\ndodgebot fire on / off（传奇靶子还手）\ndodgebot aim <0-100>（传奇靶子枪法）\ndodgebot ads off / auto / on（传奇靶子开镜）", "Usage: dodgebot 0 (off) / 1 (casual) / 2 (ranked) / 3 (pro)\ndodgebot speed unarmed / hipfire / ads / off / <number>\ndodgebot respawn on / off / <min m> <max m>\ndodgebot fire on / off (legend bots shoot back)\ndodgebot aim <0-100> (legend bot aim)\ndodgebot ads off / auto / on (legend bot ADS)" ), -1, 0.3, 255, 200, 120, 255, 0.1, 6.0, 0.5 )
+			SendHudMessage( player, DodgeBot_T( player, "用法: dodgebot 0(关) / 1(休闲) / 2(排位) / 3(职业)\ndodgebot speed unarmed / hipfire / ads / off / <数值>\ndodgebot respawn on / off / <最小米数> <最大米数>\ndodgebot fire on / off（传奇靶子还手）\ndodgebot aim <0-100>（传奇靶子枪法）\ndodgebot ads off / auto / on（传奇靶子开镜）\ndodgebot armor 1-4 / 10（靶子护甲：白蓝紫红 / 随机）", "Usage: dodgebot 0 (off) / 1 (casual) / 2 (ranked) / 3 (pro)\ndodgebot speed unarmed / hipfire / ads / off / <number>\ndodgebot respawn on / off / <min m> <max m>\ndodgebot fire on / off (legend bots shoot back)\ndodgebot aim <0-100> (legend bot aim)\ndodgebot ads off / auto / on (legend bot ADS)\ndodgebot armor 1-4 / 10 (target armor: white-red / random)" ), -1, 0.3, 255, 200, 120, 255, 0.1, 6.0, 0.5 )
 			return
 		}
 		DodgeBot_SetLevel( player, level )

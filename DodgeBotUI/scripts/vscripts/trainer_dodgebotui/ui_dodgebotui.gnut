@@ -417,7 +417,7 @@ void function DodgeBotUI_SendArmor()
 	if ( file.armor < 0 )
 		return
 	array<int> codes = [ 1, 2, 3, 4, 10 ]
-	DodgeBotUI_Send( "dev_aimtrainer armor " + codes[ minint( file.armor, 4 ) ] )
+	DodgeBotUI_Send( "dodgebot armor " + codes[ minint( file.armor, 4 ) ] )
 }
 
 // An explicit on/off: a bare "demigod" only flips whatever the server has.

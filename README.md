@@ -2,7 +2,7 @@
 
 A training mod for the R5Flowstate (S30) Dev Lab. Targets strafe, bait, aim down sights and shoot back like human players. Includes a one-click installer and an in-game settings window.
 
-## [Download DodgeBot 1.4.0](../../raw/main/download/DodgeBot.zip)
+## [Download DodgeBot 1.4.1](../../raw/main/download/DodgeBot.zip)
 
 ## Install
 1. Quit the game completely.
@@ -31,6 +31,7 @@ The installer copies two folders into `mods`, adds two lines to `mods.vdf`, and 
 - Unofficial community mod, not affiliated with Respawn, EA or R5Flowstate.
 
 ## Changelog
+- **1.4.1**: Target armor now works under every Lab target preset, not only Custom.
 - **1.4.0**: Target armor in the settings window (white, blue, purple, red, random), for dummies and legend bots, set again after every map load.
 - **1.3.3**: Slower strafe rhythm: each strafe lasts about a third longer, so the bot changes direction at a human pace. Top speed is unchanged (the real player speed).
 - **1.3.2**: A newly added target (not one respawning after a kill) that lands beyond the respawn range is moved next to you as well.
