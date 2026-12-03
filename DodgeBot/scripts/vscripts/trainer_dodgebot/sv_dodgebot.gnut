@@ -20,7 +20,7 @@
 //
 // Console (per player): dodgebot          -> show level
 //                       dodgebot 0        -> off, stock brain back
-//                       dodgebot 1|2|3    -> casual | ranked | pro
+//                       dodgebot 1|2|3|4  -> casual | ranked | cc | pro
 //                       dodgebot speed unarmed|hipfire|ads|off|<50-400>
 //                         -> 199 | 173 | 130 u/s | Lab slider | custom
 //                       dodgebot respawn on|off|<min m> <max m>
@@ -70,6 +70,9 @@ const int DODGE_DEFAULT_LEVEL = 2
 // Strafe rhythm: every leg lasts this much longer, so direction changes come
 // at a human pace. Top speed is the real player speed either way.
 const float DODGE_TEMPO = 1.35
+// Pro keeps the original quick rhythm; CC (level 3) is the same brain with
+// the slower DODGE_TEMPO rhythm.
+const int DODGE_MAX_LEVEL = 4
 // Speed presets (units/s): Apex move speed by what the player holds.
 const float DODGE_SPEED_UNARMED = 199.0
 const float DODGE_SPEED_HIPFIRE = 173.0
@@ -268,7 +271,7 @@ void function CodeCallback_Trainer_DodgeBot_ModInit()
 {
 	#if SERVER
 		RegisterSignal( "DodgeBot_Stop" )
-		file.defaultLevel = maxint( 0, minint( 3, GetCurrentPlaylistVarInt( "dodgebot_default_level", DODGE_DEFAULT_LEVEL ) ) )
+		file.defaultLevel = maxint( 0, minint( DODGE_MAX_LEVEL, GetCurrentPlaylistVarInt( "dodgebot_default_level", DODGE_DEFAULT_LEVEL ) ) )
 		// Commands are case-sensitive; accept the common spellings.
 		AddClientCommandCallback( "dodgebot", DodgeBot_Cmd )
 		AddClientCommandCallback( "DODGEBOT", DodgeBot_Cmd )
@@ -364,8 +367,10 @@ DodgeParams function DodgeBot_Params( int level )
 {
 	// Casual: slow to notice, mostly plain long strafes, little baiting.
 	// Ranked: average reaction, a mix of long strafes and simple baits.
-	// Pro: fast reads, bait combos (short-short -> long) are its main tool.
-	int i = maxint( 1, minint( 3, level ) )
+	// CC: Pro reads and baits at the slower human rhythm (DODGE_TEMPO).
+	// Pro: fast reads, bait combos (short-short -> long) are its main tool,
+	//      at the original quick rhythm.
+	int i = maxint( 1, minint( DODGE_MAX_LEVEL, level ) )
 	DodgeParams p
 	//                            casual ranked  pro
 	p.reactMin   = DodgeBot_Tier( i, 0.32, 0.22, 0.16 )
@@ -378,12 +383,13 @@ DodgeParams function DodgeBot_Params( int level )
 	p.longMin    = DodgeBot_Tier( i, 0.70, 0.60, 0.55 )
 	p.longMax    = DodgeBot_Tier( i, 1.20, 1.10, 1.00 )
 	p.aimRadius  = DodgeBot_Tier( i, 22.0, 26.0, 30.0 )
-	p.shortMin *= DODGE_TEMPO
-	p.shortMax *= DODGE_TEMPO
-	p.legMin   *= DODGE_TEMPO
-	p.legMax   *= DODGE_TEMPO
-	p.longMin  *= DODGE_TEMPO
-	p.longMax  *= DODGE_TEMPO
+	float tempo = ( i >= DODGE_MAX_LEVEL ) ? 1.0 : DODGE_TEMPO
+	p.shortMin *= tempo
+	p.shortMax *= tempo
+	p.legMin   *= tempo
+	p.legMax   *= tempo
+	p.longMin  *= tempo
+	p.longMax  *= tempo
 
 	// Combo weights, in DODGE_COMBO_* order: LONG, SL, SSL, ADAD, LRL, STOP.
 	if ( i == 1 )
@@ -437,7 +443,8 @@ string function DodgeBot_LevelName( entity player, int level )
 		case 0: return DodgeBot_T( player, "关闭", "Off" )
 		case 1: return DodgeBot_T( player, "休闲", "Casual" )
 		case 2: return DodgeBot_T( player, "排位", "Ranked" )
-		case 3: return DodgeBot_T( player, "职业", "Pro" )
+		case 3: return "CC"
+		case 4: return DodgeBot_T( player, "职业", "Pro" )
 	}
 	return string( level )
 }
@@ -500,11 +507,11 @@ void function DodgeBot_Cmd( entity player, array<string> args )
 			level = 0
 		else if ( a == "on" )
 			level = maxint( 1, file.defaultLevel )
-		else if ( a == "0" || a == "1" || a == "2" || a == "3" )
+		else if ( a == "0" || a == "1" || a == "2" || a == "3" || a == "4" )
 			level = a.tointeger()
 		else
 		{
-			SendHudMessage( player, DodgeBot_T( player, "用法: dodgebot 0(关) / 1(休闲) / 2(排位) / 3(职业)\ndodgebot speed unarmed / hipfire / ads / off / <数值>\ndodgebot respawn on / off / <最小米数> <最大米数>\ndodgebot fire on / off（传奇靶子还手）\ndodgebot aim <0-100>（传奇靶子枪法）\ndodgebot ads off / auto / on（传奇靶子开镜）\ndodgebot armor 1-4 / 10（靶子护甲：白蓝紫红 / 随机）", "Usage: dodgebot 0 (off) / 1 (casual) / 2 (ranked) / 3 (pro)\ndodgebot speed unarmed / hipfire / ads / off / <number>\ndodgebot respawn on / off / <min m> <max m>\ndodgebot fire on / off (legend bots shoot back)\ndodgebot aim <0-100> (legend bot aim)\ndodgebot ads off / auto / on (legend bot ADS)\ndodgebot armor 1-4 / 10 (target armor: white-red / random)" ), -1, 0.3, 255, 200, 120, 255, 0.1, 6.0, 0.5 )
+			SendHudMessage( player, DodgeBot_T( player, "用法: dodgebot 0(关) / 1(休闲) / 2(排位) / 3(CC) / 4(职业)\ndodgebot speed unarmed / hipfire / ads / off / <数值>\ndodgebot respawn on / off / <最小米数> <最大米数>\ndodgebot fire on / off（传奇靶子还手）\ndodgebot aim <0-100>（传奇靶子枪法）\ndodgebot ads off / auto / on（传奇靶子开镜）\ndodgebot armor 1-4 / 10（靶子护甲：白蓝紫红 / 随机）", "Usage: dodgebot 0 (off) / 1 (casual) / 2 (ranked) / 3 (CC) / 4 (pro)\ndodgebot speed unarmed / hipfire / ads / off / <number>\ndodgebot respawn on / off / <min m> <max m>\ndodgebot fire on / off (legend bots shoot back)\ndodgebot aim <0-100> (legend bot aim)\ndodgebot ads off / auto / on (legend bot ADS)\ndodgebot armor 1-4 / 10 (target armor: white-red / random)" ), -1, 0.3, 255, 200, 120, 255, 0.1, 6.0, 0.5 )
 			return
 		}
 		DodgeBot_SetLevel( player, level )

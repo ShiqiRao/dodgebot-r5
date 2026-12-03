@@ -13,7 +13,8 @@ Strafing targets spawned from Dev Lab > Targets react to your crosshair, shots a
 | `dodgebot 0` | Off | - | Stock strafe brain |
 | `dodgebot 1` | Casual | 320-480 ms | Mostly plain long strafes |
 | `dodgebot 2` | Ranked | 220-320 ms | Long strafes mixed with simple baits |
-| `dodgebot 3` | Pro | 160-240 ms | Mostly short-short-long baits |
+| `dodgebot 3` | CC | 160-240 ms | Pro baits at the slower strafe rhythm |
+| `dodgebot 4` | Pro | 160-240 ms | Mostly short-short-long baits, quick rhythm |
 
 `dodgebot lang zh` / `en` sets the language of the on-screen messages (English by default). The settings window sends it for you.
 
@@ -80,6 +81,8 @@ Legend bodies only. While it is off, the dodging logic above is unchanged.
 | Medium | 0.30-0.50 / 0.25-0.42 / 0.22-0.38 s | After 0.12 s |
 | Long | 0.70-1.20 / 0.60-1.10 / 0.55-1.00 s | Re-evaluated after 0.35 s |
 
+These are Pro's lengths. Casual, Ranked and CC steps last 1.35x as long (CC otherwise uses Pro's values).
+
 | Pattern | Weight when reacting (Casual / Ranked / Pro) |
 |---|---|
 | Long | 45% / 30% / 20% |
@@ -95,4 +98,4 @@ Steps are 0.85x as long at close range and up to 1.2x at long range. It reacts t
 - Dummies cannot jump, slide or use cover. Legend bodies do so only in Real fight.
 - A legend bot is matched to the nearest player with legend targets, so it can pick the wrong player on a shared server.
 - Targets in other training modes are not taken over.
-- Settings return to defaults when the game restarts. The playlist var `dodgebot_default_level` (0-3) changes the default difficulty.
+- Settings return to defaults when the game restarts. The playlist var `dodgebot_default_level` (0-4) changes the default difficulty.

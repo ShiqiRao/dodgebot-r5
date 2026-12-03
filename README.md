@@ -2,7 +2,7 @@
 
 A training mod for the R5Flowstate (S30) Dev Lab. Targets strafe, bait, aim down sights and shoot back like human players. Includes a one-click installer and an in-game settings window.
 
-## [Download DodgeBot 1.4.1](../../raw/main/download/DodgeBot.zip)
+## [Download DodgeBot 1.4.2](../../raw/main/download/DodgeBot.zip)
 
 ## Install
 1. Quit the game completely.
@@ -15,7 +15,7 @@ To update, run the new `Install.bat`. To remove, run `Uninstall.bat`.
 The installer copies two folders into `mods`, adds two lines to `mods.vdf`, and binds HOME if it is free. Edited files get a `.bak_dodgebot` backup. The scripts are plain text, so you can read `install.ps1` first. Windows may show "unknown publisher" because the scripts are not signed.
 
 ## Features
-- **Dodging**: Casual, Ranked and Pro, with reaction delay, long strafes and baits.
+- **Dodging**: Casual, Ranked, CC and Pro, with reaction delay, long strafes and baits.
 - **Legend bots that shoot back**: copy your legend, adjustable aim, hipfire within 10 m and ADS beyond.
 - **Several targets**: add up to 6 legend targets from the settings window.
 - **God mode switch**: a reliable on/off for Lab god mode, kept across map loads.
@@ -31,6 +31,7 @@ The installer copies two folders into `mods`, adds two lines to `mods.vdf`, and 
 - Unofficial community mod, not affiliated with Respawn, EA or R5Flowstate.
 
 ## Changelog
+- **1.4.2**: New CC difficulty between Ranked and Pro: Pro reactions and baits at the slower strafe rhythm (the old Pro). Pro is back to the quick rhythm from before 1.3.3. In the console, `dodgebot 3` is CC and `dodgebot 4` is Pro.
 - **1.4.1**: Target armor now works under every Lab target preset, not only Custom.
 - **1.4.0**: Target armor in the settings window (white, blue, purple, red, random), for dummies and legend bots, set again after every map load.
 - **1.3.3**: Slower strafe rhythm: each strafe lasts about a third longer, so the bot changes direction at a human pace. Top speed is unchanged (the real player speed).
