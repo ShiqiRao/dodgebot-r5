@@ -47,6 +47,7 @@ global function DodgeBot_SideSign
 global function DodgeBot_GetAim
 global function DodgeBot_RecordSample
 global function DodgeBot_BotInputMag
+global function DodgeBot_ClipLow
 
 #if SERVER
 const float DODGE_TICK = 0.05
@@ -126,8 +127,8 @@ const float DODGE_ZOOM_TOGGLE_GAP = 0.7
 const float DODGE_FIRE_CONE_DOT = 0.985        // crosshair within ~10 deg of you
 const float DODGE_FIRE_REACT_MIN = 0.18        // beat before opening up on sight
 const float DODGE_FIRE_REACT_MAX = 0.32
-const float DODGE_RELOAD_SETTLE_MIN = 0.15
-const float DODGE_RELOAD_SETTLE_MAX = 0.4
+const float DODGE_RELOAD_SETTLE_MIN = 0.05       // beat between a finished reload and the trigger
+const float DODGE_RELOAD_SETTLE_MAX = 0.1
 const float DODGE_FIRE_PROFILE_REFRESH = 1.0
 const float DODGE_BURST_GAP = 0.25
 const int DODGE_BOTFIRE_HOLD = 0               // native fire profile modes
@@ -1587,7 +1588,7 @@ int function DodgeBot_ZoomButtons( DodgeState st )
 // burst at the gun's own cadence (press one tick, release the next).
 int function DodgeBot_AttackButtons( DodgeState st )
 {
-	if ( !st.trigger || st.running || RealFight_HoldsFire( st ) || !DodgeBot_AimOn( st ) )
+	if ( !st.trigger || st.running || RealFight_HoldsFire( st ) || !DodgeBot_AimOn( st ) || DodgeBot_ClipLow( st.bot.GetActiveWeapon( eActiveInventorySlot.mainHand ) ) )
 	{
 		st.pulseDown = false
 		return 0
@@ -1785,6 +1786,17 @@ bool function DodgeBot_AimOn( DodgeState st )
 	return st.aimOn
 }
 
+// Tactical reload: with one round left it reloads (or swaps) instead of
+// firing the gun empty, since a reload with a round in is shorter. Guns with
+// tiny magazines still go to empty.
+bool function DodgeBot_ClipLow( entity weapon )
+{
+	if ( !IsValid( weapon ) || !weapon.UsesClipsForAmmo() )
+		return false
+	int keep = weapon.GetWeaponPrimaryClipCountMax() >= 3 ? 1 : 0
+	return weapon.GetWeaponPrimaryClipCount() <= keep
+}
+
 // Clear line from its eyes to yours, and its crosshair roughly on you.
 bool function DodgeBot_HasShot( entity bot, entity owner )
 {
@@ -1864,26 +1876,25 @@ void function DodgeBot_FireLoop( DodgeState st )
 			wait 0.2
 			continue
 		}
-		if ( weapon.UsesClipsForAmmo() && weapon.GetWeaponPrimaryClipCount() <= 0 )
+		if ( DodgeBot_ClipLow( weapon ) )
 		{
 			DodgeBot_SetTrigger( st, false )
 			st.wantReload = true
 			bot.BotCmd_PressButtons( IN_RELOAD )
 			float giveUp = Time() + 6.0
-			while ( IsValid( weapon ) && weapon.GetWeaponPrimaryClipCount() <= 0 && Time() < giveUp )
+			while ( IsValid( weapon ) && DodgeBot_ClipLow( weapon ) && Time() < giveUp )
 			{
 				wait DODGE_FIRE_THINK
 				if ( !weapon.IsReloading() )
 					bot.BotCmd_PressButtons( IN_RELOAD )
 			}
 			st.wantReload = false
-			if ( IsValid( weapon ) && weapon.GetWeaponPrimaryClipCount() <= 0 )
+			if ( IsValid( weapon ) && DodgeBot_ClipLow( weapon ) )
 				weapon.SetWeaponPrimaryClipCount( weapon.GetWeaponPrimaryClipCountMax() )
-			float settle = RandomFloatRange( DODGE_RELOAD_SETTLE_MIN, DODGE_RELOAD_SETTLE_MAX )
-			if ( RealFight_IsOn( owner ) )
-				settle = RandomFloatRange( 0.05, 0.1 )
-			wait settle
-			hadShot = false
+			// Loaded: straight back to shooting. Still looking at you means no
+			// fresh reaction; only someone who lost sight of you reacts again.
+			wait RandomFloatRange( DODGE_RELOAD_SETTLE_MIN, DODGE_RELOAD_SETTLE_MAX )
+			hadShot = IsValid( owner ) && IsAlive( owner ) && DodgeBot_WantsShot( st )
 			continue
 		}
 		bool shot = DodgeBot_WantsShot( st )

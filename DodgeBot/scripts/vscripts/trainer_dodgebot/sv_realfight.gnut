@@ -413,11 +413,10 @@ bool function RealFight_SwapWeapon( DodgeState st, entity weapon )
 		return false
 
 	int clip = weapon.GetWeaponPrimaryClipCount()
-	int otherClip = other.GetWeaponPrimaryClipCount()
 	bool sight = RealFight_Sight( st )
-	bool dry = clip <= 0 && otherClip > 0 && ( sight || Time() - mem.seenAt < 0.8 )
+	bool dry = DodgeBot_ClipLow( weapon ) && !DodgeBot_ClipLow( other ) && ( sight || Time() - mem.seenAt < 0.8 )
 	// The engine may have started its own reload on empty: swapping cancels it.
-	bool tidy = !weapon.IsReloading() && otherClip <= 0 && clip * 2 > weapon.GetWeaponPrimaryClipCountMax() && !sight && Time() - mem.seenAt > 1.0
+	bool tidy = !weapon.IsReloading() && DodgeBot_ClipLow( other ) && clip * 2 > weapon.GetWeaponPrimaryClipCountMax() && !sight && Time() - mem.seenAt > 1.0
 	if ( !dry && !tidy )
 		return false
 	mem.nextSwapAt = Time() + 0.5
@@ -1172,7 +1171,7 @@ bool function RealFight_NeedsReload( DodgeState st )
 		entity other = st.bot.GetNormalWeapon( slot )
 		if ( !IsValid( other ) || other == active )
 			continue
-		if ( !other.UsesClipsForAmmo() || other.GetWeaponPrimaryClipCount() > 0 )
+		if ( !other.UsesClipsForAmmo() || !DodgeBot_ClipLow( other ) )
 			return false
 	}
 	return true
