@@ -46,6 +46,7 @@ On the Targets page set **strafer body = legend** and **class/legend = same as m
 | `dodgebot fire on` / `off` | Shoot back (default on) / dodge only |
 | `dodgebot fire` | Toggle |
 | `dodgebot aim 0`-`100` | Aim skill, default 100 |
+| `dodgebot killrefill on` / `off` | A bot that kills you refills health, shield and magazines (default off) |
 | `dodgebot ads off` / `auto` / `on` | Hipfire / auto (default) / always ADS |
 
 - **Movement** uses real player physics at the real speed of the gun it holds, so it cannot reach unarmed 199.

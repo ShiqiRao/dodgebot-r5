@@ -8,16 +8,17 @@ global function ServerCallback_DodgeBotUI_Open
 void function ClientCodeCallback_Trainer_DodgeBotUI_ModInit()
 {
 	// Must match the server's registration (same name, same spot).
-	Remote_RegisterClientFunction( "ServerCallback_DodgeBotUI_Open" )
+	Remote_RegisterClientFunction( "ServerCallback_DodgeBotUI_Open", "int", 0, 16 )
 	AddCallback_OnClientScriptInit( DodgeBotUI_OnClientScriptInit )
 	printt( "[DODGEBOTUI] client ModInit" )
 }
 
-void function ServerCallback_DodgeBotUI_Open()
+// ammo: the player's reload and ammo switches as the server has them.
+void function ServerCallback_DodgeBotUI_Open( int ammo )
 {
 	try
 	{
-		RunUIScript( "DodgeBotUI_Open" )
+		RunUIScript( "DodgeBotUI_Open", ammo )
 	}
 	catch ( eOpen )
 	{

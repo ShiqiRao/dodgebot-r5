@@ -2,7 +2,7 @@
 
 A training mod for the R5Flowstate (S30) Dev Lab. Targets strafe, bait, aim down sights and shoot back like human players. Includes a one-click installer and an in-game settings window.
 
-## [Download DodgeBot 1.4.4](../../raw/main/download/DodgeBot.zip)
+## [Download DodgeBot 1.4.5](../../raw/main/download/DodgeBot.zip)
 
 ## Install
 1. Quit the game completely.
@@ -20,6 +20,8 @@ The installer copies two folders into `mods`, adds two lines to `mods.vdf`, and 
 - **Several targets**: add up to 6 legend targets from the settings window.
 - **God mode switch**: a reliable on/off for Lab god mode, kept across map loads.
 - **Target armor**: pick the armor tier of dummies and legend bots from the window.
+- **Reload and ammo**: reload on kill, on hit, on shot and infinite ammo, one row in the window.
+- **Both guns after a respawn**: the Lab gives back only one of your guns; DodgeBot returns the other.
 - **360-degree respawn**: the next target appears 10-17 m away in any direction.
 - **Real fight** (off by default): cover, reloading, peeking, slide-jump swings, pushing and backing off.
 
@@ -31,6 +33,7 @@ The installer copies two folders into `mods`, adds two lines to `mods.vdf`, and 
 - Unofficial community mod, not affiliated with Respawn, EA or R5Flowstate.
 
 ## Changelog
+- **1.4.5**: You keep both guns when you respawn in the Lab (it used to drop the second one). New switches in the settings window: reload on kill, on hit, on shot and infinite ammo in one row, and whether a bot that kills you refills its health and ammo (off by default).
 - **1.4.4**: Legend bots tactical-reload with one round left (magazines of 3 or more) and fire again sooner after a reload: no new reaction if you are still in view.
 - **1.4.3**: Legend bots aim better: they track your movement, settle on you before the first shot, and only fire while the crosshair is on you. Aim now defaults to 100 (no wander); lower it in the settings window.
 - **1.4.2**: New CC difficulty between Ranked and Pro: Pro reactions and baits at the slower strafe rhythm (the old Pro). Pro is back to the quick rhythm from before 1.3.3. In the console, `dodgebot 3` is CC and `dodgebot 4` is Pro.

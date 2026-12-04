@@ -28,6 +28,8 @@
 //                       dodgebot fire on|off      -> legend bots shoot back (default on)
 //                       dodgebot ads off|auto|on  -> legend bots aim down sights (default auto)
 //                       dodgebot aim <0-100>      -> legend bot aim (default 100)
+//                       dodgebot killrefill on|off -> a legend bot that kills you refills
+//                                                    its health, shield and clips (default off)
 
 global function CodeCallback_Trainer_DodgeBot_ModInit
 // Shared with sv_realfight.gnut (the separate "real fight" brain).
@@ -241,6 +243,14 @@ struct DodgeRespawnPrefs
 	vector savedPos = <0, 0, 0>
 }
 
+// One of your guns, kept from your death until you respawn.
+struct DodgeSavedGun
+{
+	string ref
+	string cls
+	array<string> mods
+}
+
 struct DodgeSpeedStats
 {
 	float average = 0.0   // average moving speed over the window
@@ -254,11 +264,13 @@ struct
 	table< entity, float > speedTargets   // 0 = off, follow the Lab speed slider
 	table< entity, DodgeRespawnPrefs > respawn
 	table< entity, bool > fireOn          // legend bots shoot back (default on)
+	table< entity, bool > killRefill      // a bot that kills you refills (default off)
 	table< entity, int > aim              // legend bot aim 0-100
 	table< entity, int > ads              // DODGE_ADS_*
 	bool zoomByToggle = false             // holding the zoom button did not zoom
 	int zoomSwaps = 0
 	table< entity, bool > deathWatched
+	table< entity, array<DodgeSavedGun> > savedGuns
 	table< entity, bool > chinese         // message language, set by the window
 	float botSideSign = 1.0               // flips if +side turns out to move left
 	int botSignMismatch = 0
@@ -490,6 +502,11 @@ void function DodgeBot_Cmd( entity player, array<string> args )
 		DodgeBot_FireCmd( player, args )
 		return
 	}
+	if ( args.len() >= 1 && args[0].tolower() == "killrefill" )
+	{
+		DodgeBot_KillRefillCmd( player, args )
+		return
+	}
 	if ( args.len() >= 1 && args[0].tolower() == "aim" )
 	{
 		DodgeBot_AimCmd( player, args )
@@ -519,7 +536,7 @@ void function DodgeBot_Cmd( entity player, array<string> args )
 			level = a.tointeger()
 		else
 		{
-			SendHudMessage( player, DodgeBot_T( player, "用法: dodgebot 0(关) / 1(休闲) / 2(排位) / 3(CC) / 4(职业)\ndodgebot speed unarmed / hipfire / ads / off / <数值>\ndodgebot respawn on / off / <最小米数> <最大米数>\ndodgebot fire on / off（传奇靶子还手）\ndodgebot aim <0-100>（传奇靶子枪法）\ndodgebot ads off / auto / on（传奇靶子开镜）\ndodgebot armor 1-4 / 10（靶子护甲：白蓝紫红 / 随机）", "Usage: dodgebot 0 (off) / 1 (casual) / 2 (ranked) / 3 (CC) / 4 (pro)\ndodgebot speed unarmed / hipfire / ads / off / <number>\ndodgebot respawn on / off / <min m> <max m>\ndodgebot fire on / off (legend bots shoot back)\ndodgebot aim <0-100> (legend bot aim)\ndodgebot ads off / auto / on (legend bot ADS)\ndodgebot armor 1-4 / 10 (target armor: white-red / random)" ), -1, 0.3, 255, 200, 120, 255, 0.1, 6.0, 0.5 )
+			SendHudMessage( player, DodgeBot_T( player, "用法: dodgebot 0(关) / 1(休闲) / 2(排位) / 3(CC) / 4(职业)\ndodgebot speed unarmed / hipfire / ads / off / <数值>\ndodgebot respawn on / off / <最小米数> <最大米数>\ndodgebot fire on / off（传奇靶子还手）\ndodgebot aim <0-100>（传奇靶子枪法）\ndodgebot killrefill on / off（击杀你后回满）\ndodgebot ads off / auto / on（传奇靶子开镜）\ndodgebot armor 1-4 / 10（靶子护甲：白蓝紫红 / 随机）", "Usage: dodgebot 0 (off) / 1 (casual) / 2 (ranked) / 3 (CC) / 4 (pro)\ndodgebot speed unarmed / hipfire / ads / off / <number>\ndodgebot respawn on / off / <min m> <max m>\ndodgebot fire on / off (legend bots shoot back)\ndodgebot aim <0-100> (legend bot aim)\ndodgebot killrefill on / off (refill after killing you)\ndodgebot ads off / auto / on (legend bot ADS)\ndodgebot armor 1-4 / 10 (target armor: white-red / random)" ), -1, 0.3, 255, 200, 120, 255, 0.1, 6.0, 0.5 )
 			return
 		}
 		DodgeBot_SetLevel( player, level )
@@ -622,6 +639,48 @@ void function DodgeBot_FireCmd( entity player, array<string> args )
 		file.fireOn[ player ] <- !DodgeBot_GetFire( player )
 	}
 	DodgeBot_ShowStatus( player )
+}
+
+// dodgebot killrefill [on|off]: a legend bot that kills you gets full health,
+// shield and clips back. Off by default: it keeps the damage you did.
+void function DodgeBot_KillRefillCmd( entity player, array<string> args )
+{
+	bool on = !DodgeBot_GetKillRefill( player )
+	if ( args.len() >= 2 )
+	{
+		string a = args[1].tolower()
+		if ( a == "on" || a == "1" )
+			on = true
+		else if ( a == "off" || a == "0" )
+			on = false
+		else
+		{
+			SendHudMessage( player, DodgeBot_T( player, "用法: dodgebot killrefill on / off", "Usage: dodgebot killrefill on / off" ), -1, 0.3, 255, 200, 120, 255, 0.1, 4.0, 0.5 )
+			return
+		}
+	}
+	file.killRefill[ player ] <- on
+	SendHudMessage( player, on ? DodgeBot_T( player, "被靶子击杀后：靶子回满血量和子弹", "When a bot kills you: it refills health and ammo" ) : DodgeBot_T( player, "被靶子击杀后：靶子保持原状", "When a bot kills you: it keeps its damage and ammo" ), -1, 0.3, 255, 200, 120, 255, 0.1, 3.0, 0.5 )
+}
+
+bool function DodgeBot_GetKillRefill( entity owner )
+{
+	if ( owner in file.killRefill )
+		return file.killRefill[ owner ]
+	return false
+}
+
+void function DodgeBot_RefillBot( entity bot )
+{
+	bot.SetHealth( bot.GetMaxHealth() )
+	bot.SetShieldHealth( bot.GetShieldHealthMax() )
+	foreach ( int slot in [ WEAPON_INVENTORY_SLOT_PRIMARY_0, WEAPON_INVENTORY_SLOT_PRIMARY_1 ] )
+	{
+		entity weapon = bot.GetNormalWeapon( slot )
+		if ( IsValid( weapon ) && weapon.UsesClipsForAmmo() )
+			weapon.SetWeaponPrimaryClipCount( weapon.GetWeaponPrimaryClipCountMax() )
+	}
+	printt( format( "[DODGEBOT] %s refilled after a kill", bot.GetPlayerName() ) )
 }
 
 // dodgebot aim <0-100>: legend bot aim, 0 = sprays and trails, 100 = locked on.
@@ -792,8 +851,12 @@ void function DodgeBot_OnClientDisconnected( entity player )
 		delete file.speedTargets[ player ]
 	if ( player in file.respawn )
 		delete file.respawn[ player ]
+	if ( player in file.savedGuns )
+		delete file.savedGuns[ player ]
 	if ( player in file.fireOn )
 		delete file.fireOn[ player ]
+	if ( player in file.killRefill )
+		delete file.killRefill[ player ]
 	if ( player in file.aim )
 		delete file.aim[ player ]
 	if ( player in file.ads )
@@ -943,6 +1006,13 @@ void function DodgeBot_RestoreSpawn( entity owner, int token )
 // Killing a legend bot fills your health and shield.
 void function DodgeBot_OnPlayerKilled( entity victim, entity attacker, var damageInfo )
 {
+	if ( IsValid( victim ) && victim.IsPlayer() && !victim.IsBot() )
+	{
+		DodgeBot_SaveGuns( victim )
+		if ( file.masterOn && IsValid( attacker ) && IsAlive( attacker ) && ( attacker in file.states ) && file.states[ attacker ].isBot
+			&& file.states[ attacker ].owner == victim && DodgeBot_GetKillRefill( victim ) )
+			DodgeBot_RefillBot( attacker )
+	}
 	if ( !file.masterOn || !IsValid( victim ) || !victim.IsPlayer() || !victim.IsBot() )
 		return
 	if ( !IsValid( attacker ) || !attacker.IsPlayer() || attacker.IsBot() || !IsAlive( attacker ) )
@@ -951,6 +1021,90 @@ void function DodgeBot_OnPlayerKilled( entity victim, entity attacker, var damag
 		return
 	attacker.SetHealth( attacker.GetMaxHealth() )
 	attacker.SetShieldHealth( attacker.GetShieldHealthMax() )
+}
+
+// The Lab's respawn restore puts both of your guns into the first slot, so the
+// second one replaces the first. Note your guns as you die and, once the Lab
+// has restored what it could, give back any that are missing.
+void function DodgeBot_SaveGuns( entity player )
+{
+	array<DodgeSavedGun> guns
+	foreach ( int slot in [ WEAPON_INVENTORY_SLOT_PRIMARY_0, WEAPON_INVENTORY_SLOT_PRIMARY_1 ] )
+	{
+		entity weapon = player.GetNormalWeapon( slot )
+		if ( !IsValid( weapon ) )
+			continue
+		string ref = GetWeaponClassNameWithLockedSet( weapon )
+		if ( !SURVIVAL_Loot_IsRefValid( ref ) )
+			ref = weapon.GetWeaponClassName()
+		if ( !SURVIVAL_Loot_IsRefValid( ref ) || SURVIVAL_Loot_GetLootDataByRef( ref ).tier == eLootTier.MYTHIC )
+			continue
+		DodgeSavedGun gun
+		gun.ref = ref
+		gun.cls = weapon.GetWeaponClassName()
+		gun.mods = weapon.GetMods()
+		guns.append( gun )
+	}
+	file.savedGuns[ player ] <- guns
+}
+
+void function DodgeBot_OnPlayerRespawned( entity player )
+{
+	if ( !IsValid( player ) || player.IsBot() || !( player in file.savedGuns ) )
+		return
+	thread DodgeBot_RestoreGuns( player )
+}
+
+void function DodgeBot_RestoreGuns( entity player )
+{
+	player.EndSignal( "OnDestroy" )
+	player.EndSignal( "OnDeath" )
+	wait 0.5
+	if ( !( player in file.savedGuns ) )
+		return
+	array<DodgeSavedGun> guns = file.savedGuns[ player ]
+	delete file.savedGuns[ player ]
+
+	array<string> have
+	foreach ( int slot in [ WEAPON_INVENTORY_SLOT_PRIMARY_0, WEAPON_INVENTORY_SLOT_PRIMARY_1 ] )
+	{
+		entity weapon = player.GetNormalWeapon( slot )
+		if ( IsValid( weapon ) )
+			have.append( weapon.GetWeaponClassName() )
+	}
+
+	bool gave = false
+	foreach ( DodgeSavedGun gun in guns )
+	{
+		if ( have.contains( gun.cls ) )
+		{
+			have.removebyvalue( gun.cls )
+			continue
+		}
+		int slot = !IsValid( player.GetNormalWeapon( WEAPON_INVENTORY_SLOT_PRIMARY_0 ) ) ? WEAPON_INVENTORY_SLOT_PRIMARY_0 : WEAPON_INVENTORY_SLOT_PRIMARY_1
+		if ( IsValid( player.GetNormalWeapon( slot ) ) )
+			break
+
+		LootData data = SURVIVAL_Loot_GetLootDataByRef( gun.ref )
+		array<string> attachments
+		foreach ( string mod in gun.mods )
+		{
+			if ( SURVIVAL_Loot_IsRefValid( mod ) && SURVIVAL_Loot_GetLootDataByRef( mod ).lootType == eLootType.ATTACHMENT )
+				attachments.append( mod )
+		}
+		entity loot = SpawnGenericLoot( gun.ref, player.GetOrigin(), player.GetAngles(), -1 )
+		player.p.justCreatedSurvivalMainWeapon = null
+		SURVIVAL_GiveMainWeapon( player, loot, data.lootTags, null, false, null, false, true, attachments, false )
+		if ( IsValid( loot ) )
+			loot.Destroy()
+		if ( !IsValid( player.p.justCreatedSurvivalMainWeapon ) )
+			continue
+		player.SetPlayerNetInt( slot == WEAPON_INVENTORY_SLOT_PRIMARY_0 ? "playerPrimaryWeapon0" : "playerPrimaryWeapon1", data.index )
+		gave = true
+		printt( format( "[DODGEBOT] gave %s back %s after respawn", player.GetPlayerName(), gun.ref ) )
+	}
+	if ( gave )
+		Remote_CallFunction_NonReplay( player, "ServerCallback_RefreshInventoryAndWeaponInfo" )
 }
 
 // With more than one legend bot out they count as a squad, so a kill only knocks
@@ -981,6 +1135,7 @@ void function DodgeBot_EntitiesDidLoad()
 		return
 	file.scanning = true
 	AddCallback_OnPlayerKilled( DodgeBot_OnPlayerKilled )
+	AddCallback_OnPlayerRespawned( DodgeBot_OnPlayerRespawned )
 	Bleedout_AddCallback_OnPlayerStartBleedout( DodgeBot_OnBotDowned )
 	thread DodgeBot_ScanThread()
 }
