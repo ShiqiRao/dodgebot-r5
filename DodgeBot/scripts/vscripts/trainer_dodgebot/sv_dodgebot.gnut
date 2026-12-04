@@ -27,7 +27,7 @@
 //                         -> after a kill, respawn 10-17 m around you, any direction
 //                       dodgebot fire on|off      -> legend bots shoot back (default on)
 //                       dodgebot ads off|auto|on  -> legend bots aim down sights (default auto)
-//                       dodgebot aim <0-100>      -> legend bot aim (default 50)
+//                       dodgebot aim <0-100>      -> legend bot aim (default 100)
 
 global function CodeCallback_Trainer_DodgeBot_ModInit
 // Shared with sv_realfight.gnut (the separate "real fight" brain).
@@ -101,15 +101,19 @@ const float DODGE_RESPAWN_HOLD = 0.8
 const string DODGE_LEGEND_PREFIX = "R5F-"
 const float DODGE_DEG = 0.0174533              // degrees -> radians
 // Bot aim, mapped from the Lab "bot aim" slider (0 = worst, 100 = best):
-const float DODGE_AIM_ERR_WORST_DEG = 6.0      // wandering aim error
-const float DODGE_AIM_ERR_BEST_DEG = 0.4
+const float DODGE_AIM_ERR_WORST_DEG = 4.0      // wandering aim error
+const float DODGE_AIM_ERR_BEST_DEG = 0.0
 const float DODGE_AIM_LAG_WORST = 0.22         // tracking lag time constant (s)
-const float DODGE_AIM_LAG_BEST = 0.06
+const float DODGE_AIM_LAG_BEST = 0.03
+const float DODGE_AIM_VEL_READ = 0.08          // how fast it reads a change of your direction (s)
+const float DODGE_ACQUIRE_RADIUS = 14.0        // first shot waits for the crosshair this close to your chest
+const float DODGE_ACQUIRE_MAX = 0.3            // ...but no longer than this
+const float DODGE_HOLD_RADIUS = 22.0           // once shooting, lets go when the crosshair drifts farther off than this
 const float DODGE_BOT_SIGN_CHECK_AT = 0.15     // side-input sign check, into a leg
 const float DODGE_BOT_SIGN_MIN_SPEED = 60.0
 const int DODGE_BOT_SIGN_FLIP_AFTER = 4
 // Legend bot shooting, DodgeBot's own (independent of the Lab target preset).
-const int DODGE_DEFAULT_AIM = 50
+const int DODGE_DEFAULT_AIM = 100
 const float DODGE_FIRE_THINK = 0.1
 // Legend bot aim-down-sights stance.
 const int DODGE_ADS_OFF = 0                    // always hipfire
@@ -178,6 +182,9 @@ global struct DodgeState
 	float bend = 0.0                // bot: diagonal bend of the current leg, degrees
 	vector aimPoint = <0, 0, 0>     // bot: where its crosshair currently rests
 	vector aimNoise = <0, 0, 0>
+	vector aimVel = <0, 0, 0>       // bot: your movement as its hand reads it
+	vector lastAimTarget = <0, 0, 0>
+	bool aimOn = false              // bot: crosshair on you (with hysteresis), so it shoots
 	float lastAimTime = 0.0
 	bool profileDirty = true        // bot: re-send the fire profile
 	// bot: the stick command carries the whole button mask, so the attack
@@ -1580,7 +1587,7 @@ int function DodgeBot_ZoomButtons( DodgeState st )
 // burst at the gun's own cadence (press one tick, release the next).
 int function DodgeBot_AttackButtons( DodgeState st )
 {
-	if ( !st.trigger || st.running || RealFight_HoldsFire( st ) )
+	if ( !st.trigger || st.running || RealFight_HoldsFire( st ) || !DodgeBot_AimOn( st ) )
 	{
 		st.pulseDown = false
 		return 0
@@ -1636,9 +1643,22 @@ void function DodgeBot_BotAim( DodgeState st )
 		lag = lag * 0.5
 
 	vector target = RealFight_AimTarget( st, owner.GetOrigin() + < 0, 0, DODGE_CHEST > )
+	// Tracking follows your movement, not just your position: a steady strafe
+	// is matched after a short read, a change of direction still throws it off.
+	if ( dt > 0.001 )
+	{
+		vector v = < 0, 0, 0 >
+		if ( st.lastAimTarget != < 0, 0, 0 > )
+			v = ( target - st.lastAimTarget ) * ( 1.0 / dt )
+		if ( Length( v ) > 600.0 )
+			v = < 0, 0, 0 >   // teleport or respawn
+		st.aimVel = st.aimVel + ( v - st.aimVel ) * ( dt / ( DODGE_AIM_VEL_READ + dt ) )
+		st.lastAimTarget = target
+	}
+	vector led = target + st.aimVel * lag
 	if ( st.aimPoint == < 0, 0, 0 > )
-		st.aimPoint = target
-	st.aimPoint = st.aimPoint + ( target - st.aimPoint ) * ( dt / ( lag + dt ) )
+		st.aimPoint = led
+	st.aimPoint = st.aimPoint + ( led - st.aimPoint ) * ( dt / ( lag + dt ) )
 
 	vector eye = bot.EyePosition()
 	float errU = Distance( eye, target ) * errDeg * DODGE_DEG
@@ -1737,9 +1757,32 @@ void function DodgeBot_LogFire( DodgeState st, entity weapon, bool shot )
 	vector dir = Normalize( st.owner.GetOrigin() + < 0, 0, DODGE_CHEST > - bot.EyePosition() )
 	float dot = DotProduct( AnglesToForward( bot.EyeAngles() ), dir )
 	int clip = weapon.UsesClipsForAmmo() ? weapon.GetWeaponPrimaryClipCount() : -1
-	printt( format( "[DODGEBOT] fire %s: shot=%s aimDot=%.3f clip=%d mode=%d interval=%.2f weapon=%s wantAds=%s zoom=%.2f speed=%.0f",
-		bot.GetPlayerName(), string( shot ), dot, clip, st.fireMode, st.fireInterval, weapon.GetWeaponClassName(),
+	printt( format( "[DODGEBOT] fire %s: shot=%s aimDot=%.3f miss=%.0f dist=%.0f clip=%d mode=%d interval=%.2f weapon=%s wantAds=%s zoom=%.2f speed=%.0f",
+		bot.GetPlayerName(), string( shot ), dot, DodgeBot_MissDist( st ), Distance( bot.GetOrigin(), st.owner.GetOrigin() ), clip, st.fireMode, st.fireInterval, weapon.GetWeaponClassName(),
 		string( st.wantAds ), bot.GetZoomFrac(), Length( < bot.GetVelocity().x, bot.GetVelocity().y, 0.0 > ) ) )
+}
+
+// How far its crosshair line passes from your chest, in units.
+float function DodgeBot_MissDist( DodgeState st )
+{
+	vector eye = st.bot.EyePosition()
+	vector to = st.owner.GetOrigin() + < 0, 0, DODGE_CHEST > - eye
+	vector fwd = AnglesToForward( st.bot.EyeAngles() )
+	float along = DotProduct( to, fwd )
+	if ( along <= 0.0 )
+		return 9999.0
+	return Length( to - fwd * along )
+}
+
+// Checked every tick: it only pulls the trigger while the crosshair is on you.
+// Starts within DODGE_ACQUIRE_RADIUS, keeps going until DODGE_HOLD_RADIUS.
+bool function DodgeBot_AimOn( DodgeState st )
+{
+	if ( !IsValid( st.owner ) )
+		return false
+	float miss = DodgeBot_MissDist( st )
+	st.aimOn = miss <= ( st.aimOn ? DODGE_HOLD_RADIUS : DODGE_ACQUIRE_RADIUS )
+	return st.aimOn
 }
 
 // Clear line from its eyes to yours, and its crosshair roughly on you.
@@ -1846,8 +1889,18 @@ void function DodgeBot_FireLoop( DodgeState st )
 		bool shot = DodgeBot_WantsShot( st )
 		if ( shot && !hadShot )
 		{
-			wait RealFight_FireReact( st, RandomFloatRange( DODGE_FIRE_REACT_MIN, DODGE_FIRE_REACT_MAX ) )
+			float react = RealFight_FireReact( st, RandomFloatRange( DODGE_FIRE_REACT_MIN, DODGE_FIRE_REACT_MAX ) )
+			wait react
 			shot = IsValid( owner ) && IsAlive( owner ) && DodgeBot_WantsShot( st )
+			// Opening up: settle the crosshair on you first instead of spraying
+			// while it swings in. Pre-aimed shots (short beat) skip this.
+			if ( shot && react >= 0.1 )
+			{
+				float settleUntil = Time() + DODGE_ACQUIRE_MAX
+				while ( Time() < settleUntil && IsValid( owner ) && IsAlive( owner ) && DodgeBot_MissDist( st ) > DODGE_ACQUIRE_RADIUS )
+					wait 0.05
+				shot = IsValid( owner ) && IsAlive( owner ) && DodgeBot_WantsShot( st )
+			}
 		}
 		hadShot = shot
 		DodgeBot_SetTrigger( st, shot )

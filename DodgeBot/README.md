@@ -45,13 +45,13 @@ On the Targets page set **strafer body = legend** and **class/legend = same as m
 |---|---|
 | `dodgebot fire on` / `off` | Shoot back (default on) / dodge only |
 | `dodgebot fire` | Toggle |
-| `dodgebot aim 0`-`100` | Aim skill, default 50 |
+| `dodgebot aim 0`-`100` | Aim skill, default 100 |
 | `dodgebot ads off` / `auto` / `on` | Hipfire / auto (default) / always ADS |
 
 - **Movement** uses real player physics at the real speed of the gun it holds, so it cannot reach unarmed 199.
 - **ADS** presses the real zoom button. Auto aims down sights beyond 10 m and releases while reloading. The `ads` speed preset always aims down sights.
-- **Aim** lags behind your movement and wanders: `aim 0` is 0.22 s and about 6 degrees, `aim 100` is 0.06 s and about 0.4 degrees.
-- **Fire** needs line of sight and a crosshair within about 10 degrees of you, after a 0.18-0.32 s reaction. It reloads, and respects auto, semi-auto and burst guns.
+- **Aim** follows your movement after a short read (about 0.08 s), so a steady strafe is tracked and a change of direction throws it off for a moment. It also lags and wanders: `aim 0` is 0.22 s and about 4 degrees, `aim 100` is 0.03 s with no wander.
+- **Fire** needs line of sight and, after a 0.18-0.32 s reaction, waits up to 0.3 s for the crosshair to settle on you. It only holds the trigger while the crosshair is on you: it starts within 14 units of your chest and stops beyond 22. It reloads, and respects auto, semi-auto and burst guns.
 - **Two guns**: swaps to the other gun when one runs dry in a fight, and reloads the empty one out of sight. Carry two guns yourself; it copies your loadout when it spawns.
 - **Refill**: killing a legend bot fills your health and shield.
 - **Several bots**: with more than one legend bot out the game would knock a killed one down; it is finished at once, credited to you, so the next one spawns.

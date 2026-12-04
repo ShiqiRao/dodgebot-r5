@@ -55,7 +55,7 @@ struct
 	int respawnMax = 17
 	bool fireOn = true
 	int ads = 1              // 0 hipfire, 1 auto, 2 always
-	int aim = 50
+	int aim = 100
 	int realFight = 0        // separate "real fight" brain
 	int realCover = 1        // 0 off, 1 hurt/reload, 2 often
 	int realSlide = 1
@@ -135,7 +135,7 @@ void function DodgeBotUI_ApplyLang()
 	DodgeBotUI_RowText( "RespawnMax", DodgeBotUI_T( "最远距离", "Farthest" ), DodgeBotUI_T( "米", "Meters" ), [] )
 	DodgeBotUI_RowText( "Fire", DodgeBotUI_T( "还手", "Shoot back" ), DodgeBotUI_T( "传奇身体的靶子会开枪打你", "Legend body bots fire at you" ), [ DodgeBotUI_T( "关", "Off" ), DodgeBotUI_T( "开", "On" ) ] )
 	DodgeBotUI_RowText( "Ads", DodgeBotUI_T( "开镜", "ADS" ), DodgeBotUI_T( "自动：10 米外开镜，10 米内腰射", "Auto: ADS beyond 10 m, hipfire within 10 m" ), [ DodgeBotUI_T( "腰射", "Hipfire" ), DodgeBotUI_T( "自动", "Auto" ), DodgeBotUI_T( "一直开镜", "Always ADS" ) ] )
-	DodgeBotUI_RowText( "Aim", DodgeBotUI_T( "枪法", "Aim" ), DodgeBotUI_T( "0 乱喷、跟枪慢，100 很准", "0 = worst, 100 = best" ), [] )
+	DodgeBotUI_RowText( "Aim", DodgeBotUI_T( "枪法", "Aim" ), DodgeBotUI_T( "0 乱喷、跟枪慢，100 最准（默认）", "0 = worst, 100 = best (default)" ), [] )
 	DodgeBotUI_RowText( "RealFight", DodgeBotUI_T( "真人对战", "Real fight" ), DodgeBotUI_T( "会找掩体、滑铲跳、找你；关掉就是原来的躲子弹", "Uses cover, slide jumps and hunts you; off = plain dodging" ), [ DodgeBotUI_T( "关", "Off" ), DodgeBotUI_T( "开", "On" ) ] )
 	DodgeBotUI_RowText( "RealCover", DodgeBotUI_T( "掩体", "Cover" ), DodgeBotUI_T( "积极：刚挨打也会考虑躲", "Often: may also hide right after being hit" ), [ DodgeBotUI_T( "不用", "Never" ), DodgeBotUI_T( "残血换弹", "Hurt/reload" ), DodgeBotUI_T( "积极", "Often" ) ] )
 	DodgeBotUI_RowText( "RealSlide", DodgeBotUI_T( "滑铲跳", "Slide jump" ), DodgeBotUI_T( "冲刺、滑铲、起跳换位置", "Sprint, slide and jump to reposition" ), [ DodgeBotUI_T( "关", "Off" ), DodgeBotUI_T( "开", "On" ) ] )
@@ -286,7 +286,7 @@ void function DodgeBotUI_OnResetClick( var button )
 	file.respawnMax = 17
 	file.fireOn = true
 	file.ads = 1
-	file.aim = 50
+	file.aim = 100
 	file.realFight = 0
 	file.realCover = 1
 	file.realSlide = 1
